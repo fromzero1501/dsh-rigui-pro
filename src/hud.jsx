@@ -5,14 +5,14 @@ import DialIcon from './icon.jsx'
 // 帧级悬浮窗：挂在 shell.overlay 上，切到哪个面板都在。
 // 它只管两件事——把要做的事记下来、把到点的提醒确认掉。
 const CSS = `
-.hu-wrap{position:fixed;z-index:80;pointer-events:auto;font:12px/1.5 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1F2328}
+.hu-wrap{position:fixed;z-index:80;pointer-events:auto;width:42px;height:42px;font:12px/1.5 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1F2328}
 .hu-orb{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid rgba(31,35,40,.08);background:rgba(255,255,255,.96);box-shadow:0 6px 18px rgba(31,35,40,.16),0 1px 3px rgba(31,35,40,.10);cursor:grab;display:flex;align-items:center;justify-content:center;padding:0;color:#4C5561;backdrop-filter:blur(8px);transition:transform .16s ease,box-shadow .16s ease,color .16s ease}
 .hu-orb:hover{transform:scale(1.06);box-shadow:0 8px 22px rgba(31,35,40,.22)}
 .hu-orb:active{cursor:grabbing}
 .hu-orb.muted{color:#AFB7C2}
 .hu-orb.alert{background:linear-gradient(160deg,#E2604C,#C7472E);border-color:transparent;color:#fff;box-shadow:0 6px 20px rgba(226,96,76,.42);animation:hub 1.8s ease-in-out infinite}
 @keyframes hub{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
-.hu-panel{width:272px;max-height:min(58vh,420px);display:flex;flex-direction:column;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 14px 40px rgba(31,35,40,.16),0 2px 6px rgba(31,35,40,.08);border:1px solid rgba(31,35,40,.07);overflow:hidden;backdrop-filter:blur(10px)}
+.hu-panel{position:absolute;width:272px;max-height:min(58vh,420px);display:flex;flex-direction:column;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 14px 40px rgba(31,35,40,.16),0 2px 6px rgba(31,35,40,.08);border:1px solid rgba(31,35,40,.07);overflow:hidden;backdrop-filter:blur(10px)}
 .hu-hd{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px 0 10px;cursor:grab;border-bottom:1px solid rgba(31,35,40,.06);background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(247,248,250,.92));user-select:none}
 .hu-hd:active{cursor:grabbing}
 .hu-hd .t{font-weight:600}
@@ -108,6 +108,15 @@ export function listFrom(v) {
 export function HudView({ cfg, rows, due, draft, tm, err, hover, act, wrapRef }) {
   const hot = due.length
   const style = cfg.x == null ? { right: 18, bottom: 18 } : { left: cfg.x, top: cfg.y }
+  // 面板挂在小球位置上：默认从小球左侧向上展开，靠边时自动翻到另一侧，免得跑出视口
+  const vw = typeof window === 'undefined' ? 1280 : window.innerWidth
+  const vh = typeof window === 'undefined' ? 800 : window.innerHeight
+  const ax = cfg.x == null ? vw - 60 : cfg.x
+  const ay = cfg.y == null ? vh - 60 : cfg.y
+  const panelStyle = {
+    ...(ax + 42 - 272 < 8 ? { left: 0 } : { right: 0 }),
+    ...(ay < 430 ? { top: 0 } : { bottom: 0 }),
+  }
   return (
     <>
       <style>{CSS}</style>
@@ -119,7 +128,7 @@ export function HudView({ cfg, rows, due, draft, tm, err, hover, act, wrapRef })
         onMouseLeave={() => act.setHover(false)}
       >
         {cfg.open ? (
-          <div className="hu-panel">
+          <div className="hu-panel" style={panelStyle}>
             <div className="hu-hd" onPointerDown={act.drag} title="按住拖动">
               <span className="t">要办的事</span>
               <span className="n">{rows.length ? rows.length + ' 条' : '空'}{hot ? ' · 到点 ' + hot : ''}</span>
@@ -270,11 +279,11 @@ export default function Hud() {
   const startDrag = (e) => {
     if (e.button !== 0) return
     e.preventDefault()
-    const box = e.currentTarget.parentElement.getBoundingClientRect()
+    const box = wrapRef.current ? wrapRef.current.getBoundingClientRect() : { left: 0, top: 0 }
     const off = { x: e.clientX - box.left, y: e.clientY - box.top }
     const move = (ev) => {
-      const x = Math.max(4, Math.min(window.innerWidth - 120, ev.clientX - off.x))
-      const y = Math.max(4, Math.min(window.innerHeight - 44, ev.clientY - off.y))
+      const x = Math.max(4, Math.min(window.innerWidth - 50, ev.clientX - off.x))
+      const y = Math.max(4, Math.min(window.innerHeight - 50, ev.clientY - off.y))
       setCfg((c) => ({ ...c, x, y }))
     }
     const up = () => {
