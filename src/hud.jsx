@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { read, mutate, subscribe, readHud, saveHud } from './db.js'
+import DialIcon from './icon.jsx'
 
 // 帧级悬浮窗：挂在 shell.overlay 上，切到哪个面板都在。
 // 它只管两件事——把要做的事记下来、把到点的提醒确认掉。
 const CSS = `
 .hu-wrap{position:fixed;z-index:80;pointer-events:auto;font:12px/1.5 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1F2328}
-.hu-orb{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid rgba(31,35,40,.08);background:rgba(255,255,255,.96);box-shadow:0 6px 18px rgba(31,35,40,.16),0 1px 3px rgba(31,35,40,.10);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:#5D6673;font:600 15px/1 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;backdrop-filter:blur(8px);transition:transform .16s ease,box-shadow .16s ease}
+.hu-orb{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid rgba(31,35,40,.08);background:rgba(255,255,255,.96);box-shadow:0 6px 18px rgba(31,35,40,.16),0 1px 3px rgba(31,35,40,.10);cursor:grab;display:flex;align-items:center;justify-content:center;padding:0;color:#4C5561;backdrop-filter:blur(8px);transition:transform .16s ease,box-shadow .16s ease,color .16s ease}
 .hu-orb:hover{transform:scale(1.06);box-shadow:0 8px 22px rgba(31,35,40,.22)}
-.hu-orb.muted{color:#B6BDC7;font-size:14px;font-weight:500}
-.hu-orb .dot{position:absolute;top:-3px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#3B82C4;color:#fff;font:600 9.5px/16px -apple-system,"Segoe UI","PingFang SC",sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
+.hu-orb:active{cursor:grabbing}
+.hu-orb.muted{color:#AFB7C2}
 .hu-orb.alert{background:linear-gradient(160deg,#E2604C,#C7472E);border-color:transparent;color:#fff;box-shadow:0 6px 20px rgba(226,96,76,.42);animation:hub 1.8s ease-in-out infinite}
-.hu-orb.alert .dot{background:#fff;color:#C7472E;box-shadow:0 0 0 2px rgba(199,71,46,.55)}
 @keyframes hub{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .hu-panel{width:272px;max-height:min(58vh,420px);display:flex;flex-direction:column;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 14px 40px rgba(31,35,40,.16),0 2px 6px rgba(31,35,40,.08);border:1px solid rgba(31,35,40,.07);overflow:hidden;backdrop-filter:blur(10px)}
 .hu-hd{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px 0 10px;cursor:grab;border-bottom:1px solid rgba(31,35,40,.06);background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(247,248,250,.92));user-select:none}
@@ -183,11 +183,11 @@ export function HudView({ cfg, rows, due, draft, tm, err, hover, act, wrapRef })
           <button
             type="button"
             className={'hu-orb' + (hot ? ' alert' : !rows.length ? ' muted' : '')}
-            onClick={act.open}
-            title={hot ? hot + ' 条到点了，点开看' : rows.length ? rows.length + ' 条待办，点开记一条' : '记一件事（Ctrl+Shift+D）'}
+            onPointerDown={act.orb}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act.open() } }}
+            title={hot ? hot + ' 条到点了，点开看' : rows.length ? rows.length + ' 条待办，点开记一条（拖得动）' : '记一件事（Ctrl+Shift+D）'}
           >
-            <span className="n">{hot || (rows.length ? rows.length : '✓')}</span>
-            {hot && rows.length ? <span className="dot">{rows.length}</span> : null}
+            <DialIcon size={21} />
           </button>
         )}
       </div>
@@ -286,6 +286,31 @@ export default function Hud() {
     window.addEventListener('pointerup', up)
   }
 
+  // 小球：拖着走就挪位置，没挪动就当作点开
+  const orbDown = (e) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const box = wrapRef.current ? wrapRef.current.getBoundingClientRect() : { left: 0, top: 0 }
+    const off = { x: e.clientX - box.left, y: e.clientY - box.top }
+    const sx = e.clientX, sy = e.clientY
+    let moved = false
+    const move = (ev) => {
+      if (!moved && Math.abs(ev.clientX - sx) < 4 && Math.abs(ev.clientY - sy) < 4) return
+      moved = true
+      const x = Math.max(4, Math.min(window.innerWidth - 50, ev.clientX - off.x))
+      const y = Math.max(4, Math.min(window.innerHeight - 50, ev.clientY - off.y))
+      setCfg((c) => ({ ...c, x, y }))
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      if (moved) saveHud(cfgRef.current)
+      else patch({ open: true, park: false })
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
   const add = () => {
     const title = draft.replace(/\s+/g, ' ').trim().slice(0, 60)
     if (!title) return
@@ -332,7 +357,7 @@ export default function Hud() {
     <HudView
       cfg={cfg} rows={rows} due={due} draft={draft} tm={tm} err={err} hover={hover} wrapRef={wrapRef}
       act={{
-        setDraft, setTm, setHover, drag: startDrag, add, onFinish, onDone, onSnooze, onSkip,
+        setDraft, setTm, setHover, drag: startDrag, orb: orbDown, add, onFinish, onDone, onSnooze, onSkip,
         close: () => patch({ open: false, park: false }),
         open: () => patch({ open: true, park: false }),
       }}
