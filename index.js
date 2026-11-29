@@ -426,12 +426,12 @@ function mergeVoice(v, patch) {
 
 // 同一天同一件事说同一句，隔天换一句；不为每句话去调模型
 function phraseFor(store, kind, now) {
-  // 用户给这件事写过台词就固定念那句，不再轮换
+  // 用户给这件事写过台词就念那句；没写就固定念内置第一句。
+  // 曾经按「日期 + 日志条数」取模轮换，导致同一件事每记一次记录就换一句，已按用户要求去掉轮换。
   const own = store && store.voice && store.voice.lines && store.voice.lines[kind]
   if (typeof own === 'string' && own) return own
   const pool = PHRASES[kind] || PHRASES.custom
-  const n = Math.floor((now || Date.now()) / DAY) + (store && store.logs ? store.logs.length : 0)
-  return pool[Math.abs(n) % pool.length]
+  return pool[0]
 }
 
 function voiceDir() {
