@@ -4,14 +4,15 @@ import { read, mutate, subscribe, readHud, saveHud } from './db.js'
 // 帧级悬浮窗：挂在 shell.overlay 上，切到哪个面板都在。
 // 它只管两件事——把要做的事记下来、把到点的提醒确认掉。
 const CSS = `
-.hu-wrap{position:fixed;z-index:80;pointer-events:auto;font:12px/1.5 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1F2328;transition:opacity .28s ease}
-.hu-wrap.park{opacity:.42}
-.hu-orb{display:flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:15px;background:rgba(255,255,255,.94);box-shadow:0 6px 20px rgba(31,35,40,.14),0 1px 3px rgba(31,35,40,.10);border:1px solid rgba(31,35,40,.06);cursor:pointer;white-space:nowrap;backdrop-filter:blur(8px)}
-.hu-orb:hover{background:#fff}
-.hu-orb .d{width:7px;height:7px;border-radius:50%;background:#3B82C4;flex:0 0 7px}
-.hu-orb .sep{color:#C6CDD6}
-.hu-orb .hot{color:#E2604C;font-weight:600}
-.hu-panel{width:272px;max-height:min(60vh,460px);display:flex;flex-direction:column;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 14px 40px rgba(31,35,40,.16),0 2px 6px rgba(31,35,40,.08);border:1px solid rgba(31,35,40,.07);overflow:hidden;backdrop-filter:blur(10px)}
+.hu-wrap{position:fixed;z-index:80;pointer-events:auto;font:12px/1.5 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1F2328}
+.hu-orb{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid rgba(31,35,40,.08);background:rgba(255,255,255,.96);box-shadow:0 6px 18px rgba(31,35,40,.16),0 1px 3px rgba(31,35,40,.10);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:#5D6673;font:600 15px/1 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;backdrop-filter:blur(8px);transition:transform .16s ease,box-shadow .16s ease}
+.hu-orb:hover{transform:scale(1.06);box-shadow:0 8px 22px rgba(31,35,40,.22)}
+.hu-orb.muted{color:#B6BDC7;font-size:14px;font-weight:500}
+.hu-orb .dot{position:absolute;top:-3px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#3B82C4;color:#fff;font:600 9.5px/16px -apple-system,"Segoe UI","PingFang SC",sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
+.hu-orb.alert{background:linear-gradient(160deg,#E2604C,#C7472E);border-color:transparent;color:#fff;box-shadow:0 6px 20px rgba(226,96,76,.42);animation:hub 1.8s ease-in-out infinite}
+.hu-orb.alert .dot{background:#fff;color:#C7472E;box-shadow:0 0 0 2px rgba(199,71,46,.55)}
+@keyframes hub{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.hu-panel{width:272px;max-height:min(58vh,420px);display:flex;flex-direction:column;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 14px 40px rgba(31,35,40,.16),0 2px 6px rgba(31,35,40,.08);border:1px solid rgba(31,35,40,.07);overflow:hidden;backdrop-filter:blur(10px)}
 .hu-hd{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px 0 10px;cursor:grab;border-bottom:1px solid rgba(31,35,40,.06);background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(247,248,250,.92));user-select:none}
 .hu-hd:active{cursor:grabbing}
 .hu-hd .t{font-weight:600}
@@ -104,15 +105,15 @@ export function listFrom(v) {
   return list
 }
 
-export function HudView({ cfg, rows, due, draft, tm, err, hover, act }) {
+export function HudView({ cfg, rows, due, draft, tm, err, hover, act, wrapRef }) {
   const hot = due.length
   const style = cfg.x == null ? { right: 18, bottom: 18 } : { left: cfg.x, top: cfg.y }
-  const wrapCls = 'hu-wrap' + (cfg.park && cfg.open && !hover ? ' park' : '')
   return (
     <>
       <style>{CSS}</style>
       <div
-        className={wrapCls}
+        className="hu-wrap"
+        ref={wrapRef}
         style={style}
         onMouseEnter={() => act.setHover(true)}
         onMouseLeave={() => act.setHover(false)}
@@ -127,6 +128,7 @@ export function HudView({ cfg, rows, due, draft, tm, err, hover, act }) {
             <div className="hu-add">
               <input
                 value={draft}
+                autoFocus
                 placeholder="记一件事…"
                 maxLength={60}
                 onChange={(e) => act.setDraft(e.target.value)}
@@ -178,11 +180,15 @@ export function HudView({ cfg, rows, due, draft, tm, err, hover, act }) {
             </div>
           </div>
         ) : (
-          <div className="hu-orb" onClick={act.open} title="点开（Ctrl+Shift+D）">
-            <span className="d" />
-            <span>{rows.length ? rows.length + ' 条待办' : '没有待办'}</span>
-            {hot ? <><span className="sep">·</span><span className="hot">{hot} 条到点</span></> : null}
-          </div>
+          <button
+            type="button"
+            className={'hu-orb' + (hot ? ' alert' : !rows.length ? ' muted' : '')}
+            onClick={act.open}
+            title={hot ? hot + ' 条到点了，点开看' : rows.length ? rows.length + ' 条待办，点开记一条' : '记一件事（Ctrl+Shift+D）'}
+          >
+            <span className="n">{hot || (rows.length ? rows.length : '✓')}</span>
+            {hot && rows.length ? <span className="dot">{rows.length}</span> : null}
+          </button>
         )}
       </div>
     </>
@@ -190,7 +196,8 @@ export function HudView({ cfg, rows, due, draft, tm, err, hover, act }) {
 }
 
 export default function Hud() {
-  const [cfg, setCfg] = useState(() => ({ open: true, x: null, y: null, park: false, ...(readHud() || {}) }))
+  // 常态是一颗小球，点开才展开；提醒到了自己弹开
+  const [cfg, setCfg] = useState(() => ({ open: false, x: null, y: null, park: false, ...(readHud() || {}) }))
   const [rows, setRows] = useState(() => listFrom(read()))
   const [due, setDue] = useState([])
   const [draft, setDraft] = useState('')
@@ -199,14 +206,25 @@ export default function Hud() {
   const [hover, setHover] = useState(false)
   const cfgRef = useRef(cfg)
   cfgRef.current = cfg
+  const wrapRef = useRef(null)
+  const seenDue = useRef(new Set())
+  const firstPull = useRef(true)
+
+  const patch = (p) => setCfg((c) => { const n = { ...c, ...(typeof p === 'function' ? p(c) : p) }; saveHud(n); return n })
 
   const reload = useCallback(() => setRows(listFrom(read())), [])
 
   const pull = useCallback(async () => {
     try {
       const j = await host('routine', { action: 'state' })
-      setDue((j.result && j.result.due) || [])
+      const list = (j.result && j.result.due) || []
+      const fresh = list.filter((a) => a && a.id && !seenDue.current.has(a.id))
+      for (const a of list) if (a && a.id) seenDue.current.add(a.id)
+      const open = firstPull.current ? list.length > 0 : fresh.length > 0
+      firstPull.current = false
+      setDue(list)
       setErr('')
+      if (open) patch({ open: true, park: false })
     } catch (e) { setErr(String((e && e.message) || e)) }
   }, [])
 
@@ -220,14 +238,23 @@ export default function Hud() {
     return () => { off(); clearInterval(iv); document.removeEventListener('visibilitychange', onVis) }
   }, [reload, pull])
 
-  // 鼠标离开一阵就淡下去，不挡着底下的界面
+  // 鼠标离开、并且输入框里没字，就缩回小球（打字打一半不跑）
   useEffect(() => {
-    if (hover || !cfg.open || cfg.park) return
-    const t = setTimeout(() => setCfg((c) => (c.park ? c : { ...c, park: true })), 3000)
+    if (!cfg.open || hover || draft) return
+    const t = setTimeout(() => patch({ open: false, park: false }), 2200)
     return () => clearTimeout(t)
-  }, [hover, cfg.open, cfg.park])
+  }, [hover, cfg.open, draft])
 
-  const patch = (p) => setCfg((c) => { const n = { ...c, ...(typeof p === 'function' ? p(c) : p) }; saveHud(n); return n })
+  // 点到浮窗外面也收起来
+  useEffect(() => {
+    if (!cfg.open) return
+    const onDown = (e) => {
+      const el = wrapRef.current
+      if (el && !el.contains(e.target)) patch({ open: false, park: false })
+    }
+    document.addEventListener('mousedown', onDown, true)
+    return () => document.removeEventListener('mousedown', onDown, true)
+  }, [cfg.open])
 
   useEffect(() => {
     const onKey = (e) => {
@@ -303,7 +330,7 @@ export default function Hud() {
 
   return (
     <HudView
-      cfg={cfg} rows={rows} due={due} draft={draft} tm={tm} err={err} hover={hover}
+      cfg={cfg} rows={rows} due={due} draft={draft} tm={tm} err={err} hover={hover} wrapRef={wrapRef}
       act={{
         setDraft, setTm, setHover, drag: startDrag, add, onFinish, onDone, onSnooze, onSkip,
         close: () => patch({ open: false, park: false }),
