@@ -40,7 +40,7 @@ __export(plugin_exports, {
   isPlugin: () => isPlugin
 });
 module.exports = __toCommonJS(plugin_exports);
-var import_react13 = __toESM(require("react"));
+var import_react14 = __toESM(require("react"));
 
 // src/App.jsx
 var import_react11 = __toESM(require("react"));
@@ -1527,7 +1527,7 @@ function insights(S2, records) {
       text: "这周练了 " + S2.weekWorkouts + " 次，离 " + GOALS.workoutsPerWeek + " 次还差 " + (GOALS.workoutsPerWeek - S2.weekWorkouts) + " 次。"
     });
   }
-  const hm2 = (x) => {
+  const hm22 = (x) => {
     const m = Math.round((x % 24 + 24) % 24 * 60);
     return pad(Math.floor(m / 60) % 24) + ":" + pad(m % 60);
   };
@@ -1564,7 +1564,7 @@ function insights(S2, records) {
       to: "time",
       tone: "info",
       ev: ["sleep.last", "dial"],
-      text: "今天 " + hm2(wake) + " 起床，想睡够 " + GOALS.sleep + " 小时，今晚 " + hm2(wake - GOALS.sleep) + " 前睡下。"
+      text: "今天 " + hm22(wake) + " 起床，想睡够 " + GOALS.sleep + " 小时，今晚 " + hm22(wake - GOALS.sleep) + " 前睡下。"
     });
   }
   if (S2.wNow != null) {
@@ -1656,7 +1656,7 @@ var nOr = (v, d) => typeof v === "number" && isFinite(v) ? v : typeof v === "str
 function fromAI(res, input, now = Date.now()) {
   const out = { tokens: [], records: [], effects: /* @__PURE__ */ new Set(), text: input, ai: true, note: res && res.note || "" };
   const day0 = startOfDay(now);
-  const hm2 = (s, base) => {
+  const hm3 = (s, base) => {
     const m = /^(\d{1,2})[:：](\d{2})/.exec(String(s || ""));
     return m ? base + (+m[1] + +m[2] / 60) * 36e5 : null;
   };
@@ -1672,7 +1672,7 @@ function fromAI(res, input, now = Date.now()) {
   };
   const at = (r, h) => {
     const b = baseOf(r);
-    return b === day0 ? null : hm2(r.time, b) ?? b + h * 36e5;
+    return b === day0 ? null : hm3(r.time, b) ?? b + h * 36e5;
   };
   if (past) out.tokens.push({ text: past.str, domain: "time" });
   let mealT = null;
@@ -1687,7 +1687,7 @@ function fromAI(res, input, now = Date.now()) {
         source: "ai"
       }));
       if (!items.length) continue;
-      let t = at(r, { breakfast: 8, lunch: 12.2, dinner: 18.7, snack: 15 }[r.meal] || 12) ?? hm2(r.time, day0);
+      let t = at(r, { breakfast: 8, lunch: 12.2, dinner: 18.7, snack: 15 }[r.meal] || 12) ?? hm3(r.time, day0);
       if (t == null || t > now + 36e5) t = now;
       mealT = t;
       const meal2 = MEAL_KEYS.has(r.meal) ? r.meal : guessMeal(t);
@@ -1704,7 +1704,7 @@ function fromAI(res, input, now = Date.now()) {
       out.records.push({ id: uid(), type: "workout", t: at(r, 18.5) ?? now - minutes * 6e4, minutes, kcal: Math.round(nOr(r.kcal, steps ? steps * 0.04 : MET_KCAL_PER_MIN(6) * minutes)), kind, km: nOr(r.km, null), steps: steps || null, title: kind + " " + (steps ? stepsText(steps) : minutes + " 分钟"), ai: true });
     } else if (r.type === "sleep") {
       const sb = baseOf(r);
-      let wake = hm2(r.wake, sb), bed = hm2(r.bed, sb);
+      let wake = hm3(r.wake, sb), bed = hm3(r.bed, sb);
       if (bed != null && new Date(bed).getHours() >= 12) bed -= DAY;
       if (wake != null && wake > now) wake -= DAY;
       let hours = nOr(r.hours, null);
@@ -1724,9 +1724,9 @@ function fromAI(res, input, now = Date.now()) {
       out.records.push({ id: uid(), type: "routine", kind, t: at(r, 12) ?? now, amount: amount && amount > 0 ? Math.round(amount) : null, title: String(r.title || ROUTINE_NAME[kind] || "这件事").slice(0, 20), ai: true });
     } else if (r.type === "event" && r.title) {
       const base = dayOf(r.date);
-      const t = hm2(r.start, base) ?? base + 9 * 36e5;
+      const t = hm3(r.start, base) ?? base + 9 * 36e5;
       const minutes = nOr(r.minutes, null);
-      const end = hm2(r.end, base) ?? t + (minutes || 60) * 6e4;
+      const end = hm3(r.end, base) ?? t + (minutes || 60) * 6e4;
       const domain = r.domain === "move" ? "move" : "time";
       out.records.push({ id: uid(), type: "event", t, end: end > t ? end : t + 36e5, title: String(r.title).slice(0, 40), domain, ...domain === "move" ? { minutes: minutes || Math.round((end - t) / 6e4), kcal: Math.round(nOr(r.kcal, 400)) } : {}, ai: true });
     } else if (r.type === "todo" && r.title) {
@@ -1788,8 +1788,8 @@ function ghostSlots(records, now = Date.now()) {
     const ss = past.filter((r) => r.type === "sleep");
     const bed = ss.length >= 3 ? med(ss.map((r) => hourOf(r.t) < 12 ? hourOf(r.t) + 24 : hourOf(r.t))) : 23.5;
     const wake = ss.length >= 3 ? med(ss.map((r) => hourOf(r.t + r.hours * 36e5))) : 7;
-    const hm2 = (h) => Math.floor(h % 24) + ":" + pad(Math.round(h % 1 * 60 / 5) * 5 % 60);
-    slots.push({ key: "sleep", h: wake, title: "昨晚睡得怎么样", hint: ss.length >= 3 ? "平时大约 " + hm2(bed) + " 睡、" + hm2(wake) + " 起" : "几点睡、几点起？", phrase: "昨晚 " + hm2(bed) + " 睡 " + hm2(wake) + " 起", domain: "sleep" });
+    const hm3 = (h) => Math.floor(h % 24) + ":" + pad(Math.round(h % 1 * 60 / 5) * 5 % 60);
+    slots.push({ key: "sleep", h: wake, title: "昨晚睡得怎么样", hint: ss.length >= 3 ? "平时大约 " + hm3(bed) + " 睡、" + hm3(wake) + " 起" : "几点睡、几点起？", phrase: "昨晚 " + hm3(bed) + " 睡 " + hm3(wake) + " 起", domain: "sleep" });
   }
   const ws = past.filter((r) => r.type === "weight");
   if (ws.length >= 4 && !T.some((r) => r.type === "weight")) {
@@ -2083,7 +2083,7 @@ ${SKY_CSS}
 var import_react2 = __toESM(require("react"));
 function rgStarSky(el) {
   const cv = el.querySelector("canvas"), ctx = cv.getContext("2d");
-  const host = el.closest(".lf-host") || el.parentElement;
+  const host2 = el.closest(".lf-host") || el.parentElement;
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let stars = [], W2 = 0, H2 = 0, raf2 = 0, p = 1, ox = 0, oy = 0;
   const draw = () => {
@@ -2111,7 +2111,7 @@ function rgStarSky(el) {
     ctx.globalAlpha = 1;
   };
   const build = () => {
-    const h = host.clientHeight || window.innerHeight;
+    const h = host2.clientHeight || window.innerHeight;
     el.style.setProperty("--rg-h", h + "px");
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     W2 = el.clientWidth;
@@ -2136,7 +2136,7 @@ function rgStarSky(el) {
   };
   const ro = new ResizeObserver(build);
   ro.observe(el);
-  if (host !== el.parentElement) ro.observe(host);
+  if (host2 !== el.parentElement) ro.observe(host2);
   build();
   return {
     full() {
@@ -2381,7 +2381,7 @@ var RG_WX = {
 };
 function rgDaySky(root, bg, fx) {
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const host = root.closest(".lf-host") || root.parentElement;
+  const host2 = root.closest(".lf-host") || root.parentElement;
   bg.innerHTML = '<div class="g"></div><div class="sun"></div><div class="clouds"></div><div class="fog"></div><div class="flash"></div><canvas></canvas>';
   fx.innerHTML = '<div class="cs"></div><div class="haze"></div><canvas></canvas>';
   const fill = (box, n, f) => {
@@ -2413,7 +2413,7 @@ function rgDaySky(root, bg, fx) {
   const flash = bg.querySelector(".flash");
   let W2 = 0, H2 = 0;
   const size = () => {
-    H2 = host.clientHeight || window.innerHeight;
+    H2 = host2.clientHeight || window.innerHeight;
     bg.style.setProperty("--rg-h", H2 + "px");
     fx.style.setProperty("--rg-h", H2 + "px");
     W2 = bg.clientWidth;
@@ -2689,7 +2689,7 @@ function rgDaySky(root, bg, fx) {
   });
   io.observe(root);
   const ro = new ResizeObserver(size);
-  ro.observe(host);
+  ro.observe(host2);
   ro.observe(bg);
   size();
   return {
@@ -3544,7 +3544,7 @@ function ReceiptPrinter({ open, onClose, records, S: S2, cardEl, rootEl }) {
   const [phase, setPhase] = (0, import_react5.useState)("idle");
   const [box, setBox] = (0, import_react5.useState)(null);
   const [serial, setSerial] = (0, import_react5.useState)(0);
-  const host = (0, import_react5.useRef)(null), cv = (0, import_react5.useRef)(null), paper = (0, import_react5.useRef)(null), stub = (0, import_react5.useRef)(null), fibers = (0, import_react5.useRef)(null), printAnim = (0, import_react5.useRef)(null), drag = (0, import_react5.useRef)(null);
+  const host2 = (0, import_react5.useRef)(null), cv = (0, import_react5.useRef)(null), paper = (0, import_react5.useRef)(null), stub = (0, import_react5.useRef)(null), fibers = (0, import_react5.useRef)(null), printAnim = (0, import_react5.useRef)(null), drag = (0, import_react5.useRef)(null);
   const [pull, setPull] = (0, import_react5.useState)(0);
   const [toast, setToast] = (0, import_react5.useState)("");
   const [hgt, setHgt] = (0, import_react5.useState)(300);
@@ -3569,7 +3569,7 @@ function ReceiptPrinter({ open, onClose, records, S: S2, cardEl, rootEl }) {
       setBox((b) => b && b.left === x && b.top === y && b.width === cardEl.offsetWidth && b.height === cardEl.offsetHeight ? b : { left: x, top: y, width: cardEl.offsetWidth, height: cardEl.offsetHeight });
     };
     const follow = () => {
-      const h = host.current;
+      const h = host2.current;
       if (h) {
         h.style.transform = cardEl.style.transform || "";
         h.style.transformOrigin = cardEl.style.transformOrigin || "50% 50%";
@@ -3737,7 +3737,7 @@ function ReceiptPrinter({ open, onClose, records, S: S2, cardEl, rootEl }) {
       { transform: `translate(${d.dx * 0.6 + 40}px, ${d.eff + 320}px) rotate(${d.dx * 0.05 + 12}deg)`, opacity: 0 }
     ], { duration: 860, easing: "cubic-bezier(.4,.1,.7,.5)", fill: "forwards" });
     setToast("撕下来了，正在保存…");
-    save().then((r) => {
+    save2().then((r) => {
       if (r === "cancel" || r === "fail") {
         setToast(r === "cancel" ? "没有保存" : "没存上，换个位置试试");
         setTimeout(() => {
@@ -3782,7 +3782,7 @@ function ReceiptPrinter({ open, onClose, records, S: S2, cardEl, rootEl }) {
     const d = new Date(S2.today);
     return "日晷小票-" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + { day: "今天", week: "本周", month: "本月" }[period] + "-" + pad2((/* @__PURE__ */ new Date()).getHours()) + pad2((/* @__PURE__ */ new Date()).getMinutes()) + ".png";
   };
-  const save = async () => {
+  const save2 = async () => {
     const c = document.createElement("canvas");
     drawReceipt(c, data, 3);
     const blob = await new Promise((r) => c.toBlob(r, "image/png"));
@@ -3836,7 +3836,7 @@ function ReceiptPrinter({ open, onClose, records, S: S2, cardEl, rootEl }) {
   if (!shown || !box) return null;
   const slotW = Math.min(box.width - 44, W + 40);
   const slotY = box.height - 15;
-  return /* @__PURE__ */ import_react5.default.createElement("div", { ref: host, className: "lf-printer ph-" + phase, style: { left: box.left, top: box.top, width: box.width, height: box.height } }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "lf-slot", style: { width: slotW, top: slotY } }, /* @__PURE__ */ import_react5.default.createElement("i", { className: "lf-slot-seam" }), /* @__PURE__ */ import_react5.default.createElement("i", { className: "lf-slot-mouth" }), /* @__PURE__ */ import_react5.default.createElement("i", { className: "lf-slot-lip" }), /* @__PURE__ */ import_react5.default.createElement("i", { className: "lf-slot-led" })), toast && /* @__PURE__ */ import_react5.default.createElement("div", { className: "lf-print-toast", key: toast, style: { top: slotY + 20 } }, toast), /* @__PURE__ */ import_react5.default.createElement("div", { className: "lf-paper-win", style: { top: slotY + 2, width: W + 120, height: hgt + 90 } }, /* @__PURE__ */ import_react5.default.createElement("div", { ref: stub, className: "lf-stub", "aria-hidden": "true" }), /* @__PURE__ */ import_react5.default.createElement("div", { ref: fibers, className: "lf-fibers", "aria-hidden": "true" }, [8, 21, 37, 52, 66, 79, 91].map((x, i) => /* @__PURE__ */ import_react5.default.createElement("i", { key: i, style: { left: x + "%", "--d": i * 0.13 } }))), /* @__PURE__ */ import_react5.default.createElement(
+  return /* @__PURE__ */ import_react5.default.createElement("div", { ref: host2, className: "lf-printer ph-" + phase, style: { left: box.left, top: box.top, width: box.width, height: box.height } }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "lf-slot", style: { width: slotW, top: slotY } }, /* @__PURE__ */ import_react5.default.createElement("i", { className: "lf-slot-seam" }), /* @__PURE__ */ import_react5.default.createElement("i", { className: "lf-slot-mouth" }), /* @__PURE__ */ import_react5.default.createElement("i", { className: "lf-slot-lip" }), /* @__PURE__ */ import_react5.default.createElement("i", { className: "lf-slot-led" })), toast && /* @__PURE__ */ import_react5.default.createElement("div", { className: "lf-print-toast", key: toast, style: { top: slotY + 20 } }, toast), /* @__PURE__ */ import_react5.default.createElement("div", { className: "lf-paper-win", style: { top: slotY + 2, width: W + 120, height: hgt + 90 } }, /* @__PURE__ */ import_react5.default.createElement("div", { ref: stub, className: "lf-stub", "aria-hidden": "true" }), /* @__PURE__ */ import_react5.default.createElement("div", { ref: fibers, className: "lf-fibers", "aria-hidden": "true" }, [8, 21, 37, 52, 66, 79, 91].map((x, i) => /* @__PURE__ */ import_react5.default.createElement("i", { key: i, style: { left: x + "%", "--d": i * 0.13 } }))), /* @__PURE__ */ import_react5.default.createElement(
     "div",
     {
       ref: paper,
@@ -4151,7 +4151,7 @@ function BackBody({ S: S2, monthWeight, onEdit }) {
     setOpenId(null);
     setDraft("");
   };
-  const save = (w) => {
+  const save2 = (w) => {
     const v = Math.round(parseFloat(String(draft).replace(/[^\d.]/g, "")) * 10) / 10;
     if (!(v >= 25 && v <= 250)) return;
     if (onEdit) onEdit(w.id, v);
@@ -4166,7 +4166,7 @@ function BackBody({ S: S2, monthWeight, onEdit }) {
       onKeyDown: (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          save(w);
+          save2(w);
         }
         if (e.key === "Escape") {
           e.preventDefault();
@@ -4177,7 +4177,7 @@ function BackBody({ S: S2, monthWeight, onEdit }) {
       "aria-label": "改成多少 kg",
       style: { width: 62, height: 26, padding: "0 7px", borderRadius: 8, border: "1px solid var(--rule)", background: "var(--fill2,rgba(255,255,255,.72))", color: "var(--ink)", font: "inherit", fontSize: 13, textAlign: "right" }
     }
-  ), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "lf-wedit-btn", onClick: () => save(w), "aria-label": "保存这次称重" }, "存"), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "lf-wedit-btn ghost", onClick: cancel, "aria-label": "不改了" }, "撤")) : /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "lf-wedit-num", onClick: () => start(w), "aria-label": "改这次称重，现在是 " + w.kg.toFixed(1) + " 公斤", title: "改成别的数字" }, w.kg.toFixed(1), " kg"))) : /* @__PURE__ */ import_react6.default.createElement("span", null, "还没称过。")), /* @__PURE__ */ import_react6.default.createElement("p", { className: "lf-back-note" }, tdee ? `按 ${S2.wNow.toFixed(1)} kg 估，每天大约消耗 ${num(tdee)} 千卡。` : "", monthWeight ? ` Boss 战目标 ${monthWeight} kg。` : ""));
+  ), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "lf-wedit-btn", onClick: () => save2(w), "aria-label": "保存这次称重" }, "存"), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "lf-wedit-btn ghost", onClick: cancel, "aria-label": "不改了" }, "撤")) : /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "lf-wedit-num", onClick: () => start(w), "aria-label": "改这次称重，现在是 " + w.kg.toFixed(1) + " 公斤", title: "改成别的数字" }, w.kg.toFixed(1), " kg"))) : /* @__PURE__ */ import_react6.default.createElement("span", null, "还没称过。")), /* @__PURE__ */ import_react6.default.createElement("p", { className: "lf-back-note" }, tdee ? `按 ${S2.wNow.toFixed(1)} kg 估，每天大约消耗 ${num(tdee)} 千卡。` : "", monthWeight ? ` Boss 战目标 ${monthWeight} kg。` : ""));
 }
 var CARDS_CSS = `
 .lf-tab{font-variant-numeric:tabular-nums}
@@ -4946,9 +4946,9 @@ function errWhen(ts) {
   if (!t) return "";
   const d = new Date(t);
   const p = (n) => String(n).padStart(2, "0");
-  const hm2 = p(d.getHours()) + ":" + p(d.getMinutes());
+  const hm3 = p(d.getHours()) + ":" + p(d.getMinutes());
   const sameDay = (/* @__PURE__ */ new Date()).toDateString() === d.toDateString();
-  return sameDay ? hm2 : p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + hm2;
+  return sameDay ? hm3 : p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + hm3;
 }
 var CSS3 = `
 .rv-scrim{position:fixed;inset:0;z-index:60;background:rgba(16,20,24,.42);backdrop-filter:blur(3px);animation:rv-fade .18s ease both}
@@ -5046,7 +5046,7 @@ function VoicePanel({ open, voice, onClose, onSave, onTest, onToggleRead, onGrou
   const flip = (patch) => {
     if (onSave) onSave(patch);
   };
-  const save = async () => {
+  const save2 = async () => {
     setBusy(true);
     setMsg("");
     try {
@@ -5120,7 +5120,7 @@ function VoicePanel({ open, voice, onClose, onSave, onTest, onToggleRead, onGrou
   ), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn sm", onClick: () => sayLine(k), "aria-label": "试听：" + routineName(k), title: "念这一句听听" }, "🔊"))), /* @__PURE__ */ import_react9.default.createElement("p", { className: "rv-note" }, "一件事一句话：填了就固定念这句，留空还按内置那几句轮换。🔊 念的是输入框里现在的内容，不用先保存。"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-sub" }, "哪几类要念"), GROUPS.map(([g, name]) => {
     const gOn = !(v.groups && v.groups[g] === false);
     return /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-row", key: g }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "n" }, name), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-sw" + (gOn ? " on" : ""), onClick: () => onGroup && onGroup(g, !gOn), "aria-pressed": gOn, "aria-label": name + (gOn ? "要念" : "不念") }));
-  }), /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-row" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "n" }, "日程提前"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "rh-inline" }, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn sm", onClick: () => onLead && onLead(-1), "aria-label": "少一分钟" }, "−"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "rv-num" }, v.leadMin || 0, " 分钟"), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn sm", onClick: () => onLead && onLead(1), "aria-label": "多一分钟" }, "+"))), /* @__PURE__ */ import_react9.default.createElement("p", { className: "rv-note" }, "待办按你说的钟点念；日程在开始前这个分钟数念，0 就是到点念。深夜 23:30–07:30 只静音生活琐事，待办和日程照念。"), msg ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-warn" }, msg) : null, !ready ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-warn" }, provider === "local" ? "还差服务地址。" : "还差地址或密钥，现在点了也念不出来。") : null, v.lastError ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-warn" }, "上次出错", errWhen(v.lastErrorAt) ? "（" + errWhen(v.lastErrorAt) + "）" : "", "：", v.lastError, /* @__PURE__ */ import_react9.default.createElement("span", { className: "rv-note", style: { display: "block", margin: "6px 0 0" } }, "改了配置再保存，这条会清掉；点「念一句试试」成功也会清掉。")) : null, /* @__PURE__ */ import_react9.default.createElement("p", { className: "rv-note" }, "播放器：", v.ffplay ? "ffplay 可用" : "没找到 ffplay（非 wav 播不了）", " · 缓存 ", v.cache ? v.cache.count : 0, " 条 · 深夜 23:30–07:30 不念，只弹提醒。")), /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-foot" }, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn", onClick: onClose }, "收起"), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn", onClick: test }, "念一句试试"), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn main", onClick: save, disabled: busy }, busy ? "存…" : "保存"))));
+  }), /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-row" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "n" }, "日程提前"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "rh-inline" }, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn sm", onClick: () => onLead && onLead(-1), "aria-label": "少一分钟" }, "−"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "rv-num" }, v.leadMin || 0, " 分钟"), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn sm", onClick: () => onLead && onLead(1), "aria-label": "多一分钟" }, "+"))), /* @__PURE__ */ import_react9.default.createElement("p", { className: "rv-note" }, "待办按你说的钟点念；日程在开始前这个分钟数念，0 就是到点念。深夜 23:30–07:30 只静音生活琐事，待办和日程照念。"), msg ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-warn" }, msg) : null, !ready ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-warn" }, provider === "local" ? "还差服务地址。" : "还差地址或密钥，现在点了也念不出来。") : null, v.lastError ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-warn" }, "上次出错", errWhen(v.lastErrorAt) ? "（" + errWhen(v.lastErrorAt) + "）" : "", "：", v.lastError, /* @__PURE__ */ import_react9.default.createElement("span", { className: "rv-note", style: { display: "block", margin: "6px 0 0" } }, "改了配置再保存，这条会清掉；点「念一句试试」成功也会清掉。")) : null, /* @__PURE__ */ import_react9.default.createElement("p", { className: "rv-note" }, "播放器：", v.ffplay ? "ffplay 可用" : "没找到 ffplay（非 wav 播不了）", " · 缓存 ", v.cache ? v.cache.count : 0, " 条 · 深夜 23:30–07:30 不念，只弹提醒。")), /* @__PURE__ */ import_react9.default.createElement("div", { className: "rv-foot" }, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn", onClick: onClose }, "收起"), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn", onClick: test }, "念一句试试"), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "rv-btn main", onClick: save2, disabled: busy }, busy ? "存…" : "保存"))));
 }
 
 // src/habits.jsx
@@ -5447,8 +5447,73 @@ function ReminderStack({ items, onDone, onSnooze, onSkip, speaking }) {
   return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("style", null, CSS4), /* @__PURE__ */ import_react10.default.createElement("div", { className: "rh-stack", role: "status" }, prep ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "rh-prep" }, "语音还在备，好了马上念") : null, items.slice(0, 2).map((a) => /* @__PURE__ */ import_react10.default.createElement("div", { className: "rh-toast", key: a.id }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "h" }, /* @__PURE__ */ import_react10.default.createElement("span", { style: { width: 8, height: 8, borderRadius: 4, background: (ROUTINE[a.kind] || ROUTINE.custom).color } }), a.title), /* @__PURE__ */ import_react10.default.createElement("div", { className: "b" }, a.body), /* @__PURE__ */ import_react10.default.createElement("div", { className: "a" }, /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "main", onClick: () => onDone(a) }, "做了"), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", onClick: () => onSnooze(a, 15) }, "15 分钟后"), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", onClick: () => onSkip(a) }, "不用了"))))));
 }
 
-// src/App.jsx
+// src/db.js
 var KEY = "dsh-rigui:v1";
+var HUD_KEY = "dsh-rigui:hud";
+var EVT = "rigui-db-changed";
+function read() {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY));
+    if (v && Array.isArray(v.records)) return v;
+  } catch (e) {
+  }
+  return null;
+}
+function write(next, who) {
+  const v = { ...next, savedAt: Date.now(), __w: who };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(v));
+  } catch (e) {
+  }
+  try {
+    window.dispatchEvent(new CustomEvent(EVT, { detail: v }));
+  } catch (e) {
+  }
+  return v;
+}
+function mutate(fn, who = "hud") {
+  const cur = read() || { records: [] };
+  const next = fn({ ...cur, records: (cur.records || []).slice() }) || cur;
+  return write({ ...next, records: Array.isArray(next.records) ? next.records : [] }, who);
+}
+var baseAt = 0;
+function save(local) {
+  const cur = read();
+  let out = local;
+  if (cur && Array.isArray(cur.records) && cur.records.length) {
+    const have = new Set((local.records || []).map((r) => r.id));
+    const extra = cur.records.filter((r) => !have.has(r.id) && (r.t || 0) > baseAt);
+    if (extra.length) out = { ...local, records: (local.records || []).concat(extra) };
+  }
+  const v = write(out, "panel");
+  baseAt = Date.now();
+  return v;
+}
+function subscribe(cb) {
+  const h = (e) => cb(e && e.detail ? e.detail : read());
+  window.addEventListener(EVT, h);
+  window.addEventListener("storage", h);
+  return () => {
+    window.removeEventListener(EVT, h);
+    window.removeEventListener("storage", h);
+  };
+}
+function readHud() {
+  try {
+    const v = JSON.parse(localStorage.getItem(HUD_KEY));
+    if (v && typeof v === "object") return v;
+  } catch (e) {
+  }
+  return null;
+}
+function saveHud(v) {
+  try {
+    localStorage.setItem(HUD_KEY, JSON.stringify(v));
+  } catch (e) {
+  }
+}
+
+// src/App.jsx
 var FOODS_KEY = "dsh-rigui:foods";
 var GOALS_KEY = "dsh-rigui:goals";
 var loadGoals = () => {
@@ -5896,11 +5961,13 @@ function LifeApp() {
     document.head.appendChild(l);
   }, []);
   (0, import_react11.useEffect)(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(db));
-    } catch (e) {
-    }
+    const v = save(db);
+    if (v && Array.isArray(v.records) && v.records.length !== db.records.length) setDb(v);
   }, [db]);
+  (0, import_react11.useEffect)(() => subscribe((v) => {
+    if (!v || v.__w === "panel" || !Array.isArray(v.records)) return;
+    setDb((d) => ({ ...d, records: v.records }));
+  }), []);
   (0, import_react11.useEffect)(() => {
     const k = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -6376,7 +6443,7 @@ function LifeApp() {
     const d = /* @__PURE__ */ new Date();
     const p2 = (n) => String(n).padStart(2, "0");
     const ymd = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
-    const hm2 = (t) => {
+    const hm3 = (t) => {
       const x = new Date(t);
       return p2(x.getHours()) + ":" + p2(x.getMinutes());
     };
@@ -6387,11 +6454,11 @@ function LifeApp() {
         return null;
       }
     })();
-    const busy2 = S2.events.filter((e) => e.t >= S2.today && e.t < S2.today + 864e5).map((e) => ({ start: hm2(e.t), end: hm2(e.end || e.t + 36e5), title: e.title }));
+    const busy2 = S2.events.filter((e) => e.t >= S2.today && e.t < S2.today + 864e5).map((e) => ({ start: hm3(e.t), end: hm3(e.end || e.t + 36e5), title: e.title }));
     return {
       date: ymd,
       weekday: "日一二三四五六"[d.getDay()],
-      now: ymd + " " + hm2(Date.now()) + " 周" + "日一二三四五六"[d.getDay()],
+      now: ymd + " " + hm3(Date.now()) + " 周" + "日一二三四五六"[d.getDay()],
       text: text2,
       constraint: constraint || "",
       busy: busy2,
@@ -7184,7 +7251,7 @@ function TodayList({ S: S2, ghosts, onFill, onRemove }) {
   ].sort((a, b) => b.t - a.t);
   const cut = entries.findIndex((e) => e.t <= S2.now);
   entries.splice(cut < 0 ? entries.length : cut, 0, { kind: "now", key: "now", t: S2.now });
-  const hm2 = (h) => {
+  const hm3 = (h) => {
     const m = Math.round(h * 60);
     return String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
   };
@@ -7204,7 +7271,7 @@ function TodayList({ S: S2, ghosts, onFill, onRemove }) {
           onClick: () => onFill(s.phrase),
           "aria-label": (future ? "待会儿：" : "还没记：") + s.title + "，" + s.hint + "，点一下填进输入框"
         },
-        /* @__PURE__ */ import_react11.default.createElement("span", { className: "lf-num lf-ghost-time" }, hm2(s.h)),
+        /* @__PURE__ */ import_react11.default.createElement("span", { className: "lf-num lf-ghost-time" }, hm3(s.h)),
         /* @__PURE__ */ import_react11.default.createElement("span", { className: "lf-ghost-box" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "lf-ghost-title" }, s.title), /* @__PURE__ */ import_react11.default.createElement("span", { className: "lf-ghost-hint" }, s.hint), /* @__PURE__ */ import_react11.default.createElement("span", { className: "lf-ghost-cta" }, future ? "待会儿" : "还没记", /* @__PURE__ */ import_react11.default.createElement("span", { className: "lf-ghost-plus", "aria-hidden": "true" }, "+")))
       );
     }
@@ -7297,7 +7364,7 @@ function TodoRow({ arrived = -1, onLanded, rowRef, t, i, onToggle, onEdit, onDel
     setDraft(t.title + (t.amount ? " " + t.amount : ""));
     setEdit(true);
   };
-  const save = () => {
+  const save2 = () => {
     if (!edit) return;
     setEdit(false);
     const v = draft.trim();
@@ -7337,11 +7404,11 @@ function TodoRow({ arrived = -1, onLanded, rowRef, t, i, onToggle, onEdit, onDel
         className: "lf-todo-input",
         value: draft,
         onChange: (e) => setDraft(e.target.value),
-        onBlur: save,
+        onBlur: save2,
         onKeyDown: (e) => {
           if (e.key === "Enter") {
             e.preventDefault();
-            save();
+            save2();
           } else if (e.key === "Escape") {
             e.preventDefault();
             setEdit(false);
@@ -7514,23 +7581,312 @@ function storyOf(S2) {
   return s + n;
 }
 
-// src/icon.jsx
+// src/hud.jsx
 var import_react12 = __toESM(require("react"));
+var CSS5 = `
+.hu-wrap{position:fixed;z-index:80;pointer-events:auto;font:12px/1.5 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1F2328;transition:opacity .28s ease}
+.hu-wrap.park{opacity:.42}
+.hu-orb{display:flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:15px;background:rgba(255,255,255,.94);box-shadow:0 6px 20px rgba(31,35,40,.14),0 1px 3px rgba(31,35,40,.10);border:1px solid rgba(31,35,40,.06);cursor:pointer;white-space:nowrap;backdrop-filter:blur(8px)}
+.hu-orb:hover{background:#fff}
+.hu-orb .d{width:7px;height:7px;border-radius:50%;background:#3B82C4;flex:0 0 7px}
+.hu-orb .sep{color:#C6CDD6}
+.hu-orb .hot{color:#E2604C;font-weight:600}
+.hu-panel{width:272px;max-height:min(60vh,460px);display:flex;flex-direction:column;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 14px 40px rgba(31,35,40,.16),0 2px 6px rgba(31,35,40,.08);border:1px solid rgba(31,35,40,.07);overflow:hidden;backdrop-filter:blur(10px)}
+.hu-hd{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px 0 10px;cursor:grab;border-bottom:1px solid rgba(31,35,40,.06);background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(247,248,250,.92));user-select:none}
+.hu-hd:active{cursor:grabbing}
+.hu-hd .t{font-weight:600}
+.hu-hd .n{margin-left:auto;color:#9AA1AA;font-size:11px;font-variant-numeric:tabular-nums}
+.hu-x{width:20px;height:20px;border:0;background:transparent;color:#9AA1AA;font-size:14px;line-height:1;border-radius:6px;cursor:pointer;padding:0}
+.hu-x:hover{background:rgba(31,35,40,.06);color:#1F2328}
+.hu-add{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid rgba(31,35,40,.06)}
+.hu-add input{flex:1;min-width:0;height:26px;padding:0 8px;border:1px solid rgba(31,35,40,.12);border-radius:7px;font:inherit;color:inherit;outline:none;background:#fff}
+.hu-add input:focus{border-color:#3B82C4}
+.hu-add input.tm{flex:0 0 54px;width:54px;text-align:center;font-variant-numeric:tabular-nums}
+.hu-add input.tm::placeholder{color:#C6CDD6}
+.hu-add button{height:26px;padding:0 10px;border-radius:7px;border:0;background:#3B82C4;color:#fff;font:inherit;cursor:pointer}
+.hu-add button:hover{background:#3070AC}
+.hu-body{overflow-y:auto;padding:4px 4px 8px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(31,35,40,.20) transparent}
+.hu-body::-webkit-scrollbar{width:6px}
+.hu-body::-webkit-scrollbar-thumb{background:rgba(31,35,40,.18);border-radius:3px}
+.hu-body::-webkit-scrollbar-track{background:transparent}
+.hu-sec{padding:7px 10px 3px;color:#9AA1AA;font-size:11px;letter-spacing:.02em}
+.hu-row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px}
+.hu-row:hover{background:rgba(59,130,196,.07)}
+.hu-row .cb{width:15px;height:15px;flex:0 0 15px;border-radius:4px;border:1.5px solid #C6CDD6;background:#fff;cursor:pointer;padding:0}
+.hu-row .cb:hover{border-color:#3B82C4;background:rgba(59,130,196,.10)}
+.hu-row .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hu-row .at{color:#9AA1AA;font-size:11px;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.hu-due{margin:2px 6px 6px;padding:7px 9px;border-radius:10px;background:rgba(226,96,76,.06);border:1px solid rgba(226,96,76,.14)}
+.hu-due .t{font-weight:600;display:flex;align-items:center;gap:6px}
+.hu-due .t i{width:7px;height:7px;border-radius:50%;background:#E2604C;flex:0 0 7px}
+.hu-due .b{color:#6B7280;margin:3px 0 7px;word-break:break-word}
+.hu-due .a{display:flex;gap:6px;flex-wrap:wrap}
+.hu-due .a button{height:24px;padding:0 9px;border-radius:7px;border:1px solid rgba(31,35,40,.12);background:#fff;font:inherit;color:inherit;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.hu-due .a button:hover{border-color:#9AA1AA}
+.hu-due .a button.main{background:#E2604C;border-color:#E2604C;color:#fff}
+.hu-due .a button.main:hover{background:#D14E3B}
+.hu-empty{padding:16px 10px;color:#9AA1AA;text-align:center}
+.hu-err{padding:0 10px 8px;color:#E2604C;font-size:11px}
+.hu-more{padding:4px 10px 2px;color:#9AA1AA;font-size:11px}
+`;
+async function host(endpoint, payload) {
+  const res = await fetch("api/rigui-pro", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ endpoint, payload })
+  });
+  if (!res.ok) throw new Error(res.status === 404 ? "AI 接口还没加载，重启一次 DSH" : "接口出错 " + res.status);
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || "没给出结果");
+  return j;
+}
+var pad23 = (n) => String(n).padStart(2, "0");
+var hm2 = (t) => {
+  const d = new Date(t);
+  return pad23(d.getHours()) + ":" + pad23(d.getMinutes());
+};
+var dayStart = (t) => {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+function pushPlans(records) {
+  const t = Date.now();
+  const items = [];
+  for (const r of records || []) {
+    if (r.type === "todo" && !r.done && r.remindAt > t - 6e4) items.push({ id: r.id, type: "todo", title: r.title, at: r.remindAt });
+    else if (r.type === "event" && !r.done && r.t > t - 36e5 && r.t < t + 14 * 864e5) items.push({ id: r.id, type: "event", title: r.title, at: r.t });
+  }
+  return host("routine", { action: "plans", items });
+}
+function parseAt(text, base) {
+  const m = /^(\d{1,2})[:：]?(\d{2})$/.exec(String(text || "").trim());
+  if (!m) return 0;
+  const h = +m[1], mi = +m[2];
+  if (h > 23 || mi > 59) return 0;
+  const d = new Date(base);
+  d.setHours(h, mi, 0, 0);
+  let t = d.getTime();
+  if (t <= base) t += 864e5;
+  return t;
+}
+function listFrom(v) {
+  const t0 = dayStart(Date.now());
+  const list = (v && v.records || []).filter((r) => r.type === "todo" && !r.done);
+  list.sort((a, b) => {
+    const aa = a.remindAt && a.remindAt > t0 - 864e5 ? a.remindAt : 0;
+    const bb = b.remindAt && b.remindAt > t0 - 864e5 ? b.remindAt : 0;
+    if (aa && bb) return aa - bb;
+    if (aa) return -1;
+    if (bb) return 1;
+    return (b.t || 0) - (a.t || 0);
+  });
+  return list;
+}
+function HudView({ cfg, rows, due, draft, tm, err, hover, act }) {
+  const hot = due.length;
+  const style = cfg.x == null ? { right: 18, bottom: 18 } : { left: cfg.x, top: cfg.y };
+  const wrapCls = "hu-wrap" + (cfg.park && cfg.open && !hover ? " park" : "");
+  return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("style", null, CSS5), /* @__PURE__ */ import_react12.default.createElement(
+    "div",
+    {
+      className: wrapCls,
+      style,
+      onMouseEnter: () => act.setHover(true),
+      onMouseLeave: () => act.setHover(false)
+    },
+    cfg.open ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-panel" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-hd", onPointerDown: act.drag, title: "按住拖动" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "t" }, "要办的事"), /* @__PURE__ */ import_react12.default.createElement("span", { className: "n" }, rows.length ? rows.length + " 条" : "空", hot ? " · 到点 " + hot : ""), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "hu-x", title: "收起来", onClick: act.close }, "×")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-add" }, /* @__PURE__ */ import_react12.default.createElement(
+      "input",
+      {
+        value: draft,
+        placeholder: "记一件事…",
+        maxLength: 60,
+        onChange: (e) => act.setDraft(e.target.value),
+        onKeyDown: (e) => {
+          if (e.key === "Enter") act.add();
+        }
+      }
+    ), /* @__PURE__ */ import_react12.default.createElement(
+      "input",
+      {
+        className: "tm",
+        value: tm,
+        placeholder: "提醒",
+        maxLength: 5,
+        onChange: (e) => act.setTm(e.target.value.replace(/[^\d:：]/g, "").slice(0, 5)),
+        onKeyDown: (e) => {
+          if (e.key === "Enter") act.add();
+        },
+        title: "几点提醒，可留空"
+      }
+    ), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", onClick: act.add }, "存")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-body" }, due.length ? /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-sec" }, "到点了"), due.map((a) => /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-due", key: a.id }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "t" }, /* @__PURE__ */ import_react12.default.createElement("i", null), a.title || "提醒"), a.body ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "b" }, a.body) : null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "a" }, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "main", onClick: () => act.onDone(a) }, "做了"), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", onClick: () => act.onSnooze(a, 15), title: "15 分钟后再提醒我" }, "15 分钟"), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", onClick: () => act.onSkip(a) }, "不用了"))))) : null, rows.length ? /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-sec" }, "待办"), rows.slice(0, 14).map((r) => /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-row", key: r.id }, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "cb", title: "标记做完", onClick: () => act.onFinish(r) }), /* @__PURE__ */ import_react12.default.createElement("span", { className: "tt", title: r.title }, r.title), r.remindAt ? /* @__PURE__ */ import_react12.default.createElement("span", { className: "at" }, hm2(r.remindAt)) : null)), rows.length > 14 ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-more" }, "还有 ", rows.length - 14, " 条，去面板看") : null) : null, !rows.length && !due.length ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-empty" }, "今天没有待办") : null, err ? /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-err" }, "接口：", err) : null)) : /* @__PURE__ */ import_react12.default.createElement("div", { className: "hu-orb", onClick: act.open, title: "点开（Ctrl+Shift+D）" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "d" }), /* @__PURE__ */ import_react12.default.createElement("span", null, rows.length ? rows.length + " 条待办" : "没有待办"), hot ? /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("span", { className: "sep" }, "·"), /* @__PURE__ */ import_react12.default.createElement("span", { className: "hot" }, hot, " 条到点")) : null)
+  ));
+}
+function Hud() {
+  const [cfg, setCfg] = (0, import_react12.useState)(() => ({ open: true, x: null, y: null, park: false, ...readHud() || {} }));
+  const [rows, setRows] = (0, import_react12.useState)(() => listFrom(read()));
+  const [due, setDue] = (0, import_react12.useState)([]);
+  const [draft, setDraft] = (0, import_react12.useState)("");
+  const [tm, setTm] = (0, import_react12.useState)("");
+  const [err, setErr] = (0, import_react12.useState)("");
+  const [hover, setHover] = (0, import_react12.useState)(false);
+  const cfgRef = (0, import_react12.useRef)(cfg);
+  cfgRef.current = cfg;
+  const reload = (0, import_react12.useCallback)(() => setRows(listFrom(read())), []);
+  const pull = (0, import_react12.useCallback)(async () => {
+    try {
+      const j = await host("routine", { action: "state" });
+      setDue(j.result && j.result.due || []);
+      setErr("");
+    } catch (e) {
+      setErr(String(e && e.message || e));
+    }
+  }, []);
+  (0, import_react12.useEffect)(() => {
+    reload();
+    pull();
+    const off = subscribe((v) => {
+      if (!v || v.__w !== "hud") reload();
+    });
+    const iv = setInterval(pull, 3e4);
+    const onVis = () => {
+      if (!document.hidden) {
+        pull();
+        reload();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      off();
+      clearInterval(iv);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [reload, pull]);
+  (0, import_react12.useEffect)(() => {
+    if (hover || !cfg.open || cfg.park) return;
+    const t = setTimeout(() => setCfg((c) => c.park ? c : { ...c, park: true }), 3e3);
+    return () => clearTimeout(t);
+  }, [hover, cfg.open, cfg.park]);
+  const patch = (p) => setCfg((c) => {
+    const n = { ...c, ...typeof p === "function" ? p(c) : p };
+    saveHud(n);
+    return n;
+  });
+  (0, import_react12.useEffect)(() => {
+    const onKey = (e) => {
+      if (e.ctrlKey && e.shiftKey && (e.key === "D" || e.key === "d")) {
+        e.preventDefault();
+        patch((c) => ({ open: !c.open, park: false }));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const startDrag = (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const box = e.currentTarget.parentElement.getBoundingClientRect();
+    const off = { x: e.clientX - box.left, y: e.clientY - box.top };
+    const move = (ev) => {
+      const x = Math.max(4, Math.min(window.innerWidth - 120, ev.clientX - off.x));
+      const y = Math.max(4, Math.min(window.innerHeight - 44, ev.clientY - off.y));
+      setCfg((c) => ({ ...c, x, y }));
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      saveHud(cfgRef.current);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const add = () => {
+    const title = draft.replace(/\s+/g, " ").trim().slice(0, 60);
+    if (!title) return;
+    const t = Date.now();
+    const remindAt = parseAt(tm, t);
+    const rec = { id: "h" + t.toString(36) + Math.random().toString(36).slice(2, 6), type: "todo", t, title, done: false, ...remindAt ? { remindAt } : {} };
+    const v = mutate((cur) => ({ ...cur, records: (cur.records || []).concat([rec]) }));
+    setDraft("");
+    setTm("");
+    reload();
+    if (remindAt) pushPlans(v.records).catch((e) => setErr(String(e && e.message || e)));
+  };
+  const onFinish = (r) => {
+    const v = mutate((cur) => ({ ...cur, records: (cur.records || []).map((x) => x.id === r.id ? { ...x, done: true, doneAt: Date.now() } : x) }));
+    reload();
+    if (r.remindAt) pushPlans(v.records).catch((e) => setErr(String(e && e.message || e)));
+  };
+  const markSrc = (a) => {
+    if (!a.srcId) return;
+    mutate((cur) => ({ ...cur, records: (cur.records || []).map((x) => x.id === a.srcId ? { ...x, done: true, doneAt: Date.now() } : x) }));
+    reload();
+  };
+  const drop2 = (a) => setDue((list) => list.filter((x) => x.id !== a.id));
+  const onDone = (a) => {
+    drop2(a);
+    if (a.srcId) {
+      markSrc(a);
+      host("routine", { action: "ack", ids: [a.id] }).catch(() => {
+      });
+    } else host("routine", { action: "log", kind: a.kind || "custom" }).then(() => host("routine", { action: "ack", ids: [a.id] })).catch((e) => setErr(String(e && e.message || e)));
+  };
+  const onSnooze = (a, m) => {
+    drop2(a);
+    host("routine", { action: "snooze", ids: [a.id], minutes: m }).catch((e) => setErr(String(e && e.message || e)));
+  };
+  const onSkip = (a) => {
+    drop2(a);
+    if (a.srcId) markSrc(a);
+    host("routine", { action: "ack", ids: [a.id] }).catch(() => {
+    });
+  };
+  return /* @__PURE__ */ import_react12.default.createElement(
+    HudView,
+    {
+      cfg,
+      rows,
+      due,
+      draft,
+      tm,
+      err,
+      hover,
+      act: {
+        setDraft,
+        setTm,
+        setHover,
+        drag: startDrag,
+        add,
+        onFinish,
+        onDone,
+        onSnooze,
+        onSkip,
+        close: () => patch({ open: false, park: false }),
+        open: () => patch({ open: true, park: false })
+      }
+    }
+  );
+}
+
+// src/icon.jsx
+var import_react13 = __toESM(require("react"));
 function DialIcon(props) {
   const s = props && props.size || 18;
-  return /* @__PURE__ */ import_react12.default.createElement("svg", { width: s, height: s, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round", "aria-hidden": "true" }, /* @__PURE__ */ import_react12.default.createElement("circle", { cx: "12", cy: "12", r: "8.5", strokeOpacity: ".35" }), /* @__PURE__ */ import_react12.default.createElement("path", { d: "M12 3.5a8.5 8.5 0 0 1 8.2 6.3" }), /* @__PURE__ */ import_react12.default.createElement("path", { d: "M5.2 17.1a8.5 8.5 0 0 0 4.6 3.1" }), /* @__PURE__ */ import_react12.default.createElement("path", { d: "M12 12l4.2 3" }), /* @__PURE__ */ import_react12.default.createElement("circle", { cx: "12", cy: "12", r: "1.6", fill: "currentColor", stroke: "none" }));
+  return /* @__PURE__ */ import_react13.default.createElement("svg", { width: s, height: s, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.9", strokeLinecap: "round", "aria-hidden": "true" }, /* @__PURE__ */ import_react13.default.createElement("circle", { cx: "12", cy: "12", r: "8.5", strokeOpacity: ".35" }), /* @__PURE__ */ import_react13.default.createElement("path", { d: "M12 3.5a8.5 8.5 0 0 1 8.2 6.3" }), /* @__PURE__ */ import_react13.default.createElement("path", { d: "M5.2 17.1a8.5 8.5 0 0 0 4.6 3.1" }), /* @__PURE__ */ import_react13.default.createElement("path", { d: "M12 12l4.2 3" }), /* @__PURE__ */ import_react13.default.createElement("circle", { cx: "12", cy: "12", r: "1.6", fill: "currentColor", stroke: "none" }));
 }
 
 // src/plugin.jsx
 var PANEL = "rigui-pro";
 function LifePanel() {
-  return /* @__PURE__ */ import_react13.default.createElement("div", { className: "lf-host", style: { flex: "auto", width: "100%", minWidth: 0, height: "100%", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", background: "#E8EAE5" } }, /* @__PURE__ */ import_react13.default.createElement(LifeApp, null));
+  return /* @__PURE__ */ import_react14.default.createElement("div", { className: "lf-host", style: { flex: "auto", width: "100%", minWidth: 0, height: "100%", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", background: "#E8EAE5" } }, /* @__PURE__ */ import_react14.default.createElement(LifeApp, null));
 }
 var isPlugin = true;
 var inject = ["slots"];
 function apply(ctx) {
   ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({ name: "sidebar.panellist", id: PANEL, order: 5, label: () => "日晷 Pro" }, DialIcon));
   ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: PANEL }, LifePanel));
+  ctx.slots.inject("shell.overlay", () => ctx.slots.register({ name: "shell.overlay", id: "rigui-pro-hud", order: 900, label: () => "日晷待办" }, Hud));
 }
 
     Object.defineProperty(module.exports, Symbol.toStringTag, { value: 'Module' })

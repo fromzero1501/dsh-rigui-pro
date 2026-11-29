@@ -13,8 +13,7 @@ import PlanPanel from './plan.jsx'
 import VoicePanel from './voice.jsx'
 import { RoutineCard, WaterCard, BackRoutine, BackWaterMeds, ReminderStack } from './habits.jsx'
 import { loadRules, saveRules, ruleLine, routineName, guessRoutine, guessWater, sinceLast } from './habits.js'
-
-const KEY = 'dsh-rigui:v1'
+import { KEY, save as saveDb, subscribe as subscribeDb } from './db.js'
 const FOODS_KEY = 'dsh-rigui:foods'
 const GOALS_KEY = 'dsh-rigui:goals'
 const loadGoals = () => { try { const g = JSON.parse(localStorage.getItem(GOALS_KEY)); if (g && typeof g === 'object') return { adopted: {}, texts: {}, ...g } } catch (e) {} return { adopted: {}, texts: {} } }
@@ -368,7 +367,15 @@ export default function LifeApp() {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = FONT_HREF; l.setAttribute('data-lf-font', '')
     document.head.appendChild(l)
   }, [])
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch (e) {} }, [db])
+  // 写盘走共享落盘层：悬浮窗也往同一个 key 里加待办，两边都不整份覆盖对方
+  useEffect(() => {
+    const v = saveDb(db)
+    if (v && Array.isArray(v.records) && v.records.length !== db.records.length) setDb(v)
+  }, [db])
+  useEffect(() => subscribeDb((v) => {
+    if (!v || v.__w === 'panel' || !Array.isArray(v.records)) return
+    setDb((d) => ({ ...d, records: v.records }))
+  }), [])
   useEffect(() => {
     const k = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); inputRef.current && inputRef.current.focus() } }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
